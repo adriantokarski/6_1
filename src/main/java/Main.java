@@ -32,6 +32,7 @@ class Main {
                     case 4: exercise4(); break;
                     case 5: exercise5(); break;
                     case 6: exercise6(); break;
+                    case 7: exercise7(); break;
                     case 0: return;
                     default: System.out.println("Nieprawidłowa opcja!");
                 }
@@ -49,6 +50,7 @@ class Main {
         System.out.println("4 - aby usunąć studenta po numerze albumu");
         System.out.println("5 - aby zaktualizować dane studenta po numerze albumu");
         System.out.println("6 - Wyświetl posortowaną listę studentów");
+        System.out.println("7 - Filtruj studentów");
         System.out.println("0 - aby wyjść z programu");
         return readInt("Wybór: ");
     }
@@ -267,6 +269,26 @@ class Main {
 
         students.sort(comparator);
         for (Student current : students) {
+            System.out.println(current.Display());
+        }
+    }
+
+    public static void exercise7() throws IOException {
+        int minAge = readInt("Podaj minimalny wiek: ");
+        int maxAge = readInt("Podaj maksymalny wiek: ");
+        if (minAge > maxAge) {
+            System.out.println("Błąd: minimalny wiek nie może być większy od maksymalnego.");
+            return;
+        }
+
+        ArrayList<Student> filtered = (new Service()).filterStudentsByAge(minAge, maxAge);
+        if (filtered.isEmpty()) {
+            System.out.println("Brak studentów w przedziale wieku od " + minAge + " do " + maxAge + ".");
+            return;
+        }
+
+        System.out.println("Studenci w wieku od " + minAge + " do " + maxAge + " lat:");
+        for (Student current : filtered) {
             System.out.println(current.Display());
         }
     }
