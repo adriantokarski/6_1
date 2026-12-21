@@ -1,9 +1,12 @@
 import java.io.IOException;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.Scanner;
 
 class WrongStudentName extends Exception { }
@@ -28,6 +31,7 @@ class Main {
                     case 3: exercise3(); break;
                     case 4: exercise4(); break;
                     case 5: exercise5(); break;
+                    case 6: exercise6(); break;
                     case 0: return;
                     default: System.out.println("Nieprawidłowa opcja!");
                 }
@@ -44,6 +48,7 @@ class Main {
         System.out.println("3 - aby wyszukać studenta po numerze albumu");
         System.out.println("4 - aby usunąć studenta po numerze albumu");
         System.out.println("5 - aby zaktualizować dane studenta po numerze albumu");
+        System.out.println("6 - Wyświetl posortowaną listę studentów");
         System.out.println("0 - aby wyjść z programu");
         return readInt("Wybór: ");
     }
@@ -203,5 +208,66 @@ class Main {
 
         service.updateStudentByAlbumNumber(oldAlbumNumber, new Student(newAlbumNumber, name, age, date));
         System.out.println("Zaktualizowano dane studenta.");
+    }
+
+    private static int compareAlbumNumbers(String a, String b) {
+        boolean aNum = a.matches("\\d+");
+        boolean bNum = b.matches("\\d+");
+        if (aNum && bNum) {
+            String aClean = a.replaceFirst("^0+", "");
+            String bClean = b.replaceFirst("^0+", "");
+            if (aClean.isEmpty()) aClean = "0";
+            if (bClean.isEmpty()) bClean = "0";
+            if (aClean.length() != bClean.length()) {
+                return Integer.compare(aClean.length(), bClean.length());
+            }
+            int cmp = aClean.compareTo(bClean);
+            if (cmp != 0) return cmp;
+        } else if (aNum != bNum) {
+            return aNum ? -1 : 1;
+        }
+        return a.compareToIgnoreCase(b);
+    }
+
+    public static void exercise6() throws IOException {
+        ArrayList<Student> students = new ArrayList<>((new Service()).getStudents());
+        if (students.isEmpty()) {
+            System.out.println("Baza studentów jest pusta.");
+            return;
+        }
+
+        System.out.println("Wybierz kryterium sortowania:");
+        System.out.println("1 - alfabetycznie według imienia i nazwiska");
+        System.out.println("2 - według wieku - rosnąco");
+        System.out.println("3 - według wieku - malejąco");
+        System.out.println("4 - według numeru albumu");
+        System.out.print("Wybór: ");
+
+        Comparator<Student> comparator;
+        String choice = scan.nextLine().trim();
+        switch (choice) {
+            case "1":
+                Collator plCollator = Collator.getInstance(Locale.forLanguageTag("pl-PL"));
+                plCollator.setStrength(Collator.SECONDARY);
+                comparator = (s1, s2) -> plCollator.compare(s1.GetName(), s2.GetName());
+                break;
+            case "2":
+                comparator = Comparator.comparingInt(Student::GetAge);
+                break;
+            case "3":
+                comparator = Comparator.comparingInt(Student::GetAge).reversed();
+                break;
+            case "4":
+                comparator = (s1, s2) -> compareAlbumNumbers(s1.GetAlbumNumber(), s2.GetAlbumNumber());
+                break;
+            default:
+                System.out.println("Nieprawidłowy wybór.");
+                return;
+        }
+
+        students.sort(comparator);
+        for (Student current : students) {
+            System.out.println(current.Display());
+        }
     }
 }
