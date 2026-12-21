@@ -1,3 +1,5 @@
+import java.io.BufferedWriter;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.text.Collator;
 import java.time.LocalDate;
@@ -33,6 +35,7 @@ class Main {
                     case 5: exercise5(); break;
                     case 6: exercise6(); break;
                     case 7: exercise7(); break;
+                    case 8: exercise8(); break;
                     case 0: return;
                     default: System.out.println("Nieprawidłowa opcja!");
                 }
@@ -51,6 +54,7 @@ class Main {
         System.out.println("5 - aby zaktualizować dane studenta po numerze albumu");
         System.out.println("6 - Wyświetl posortowaną listę studentów");
         System.out.println("7 - Filtruj studentów");
+        System.out.println("8 - Generuj raport");
         System.out.println("0 - aby wyjść z programu");
         return readInt("Wybór: ");
     }
@@ -291,5 +295,59 @@ class Main {
         for (Student current : filtered) {
             System.out.println(current.Display());
         }
+    }
+
+    public static void exercise8() throws IOException {
+        ArrayList<Student> students = (new Service()).getStudents();
+        StringBuilder report = new StringBuilder();
+
+        if (students.isEmpty()) {
+            report.append("=== RAPORT STUDENTÓW ===\n");
+            report.append("Liczba wszystkich studentów: 0\n");
+            report.append("Baza danych studentów jest pusta - brak pozostałych statystyk do wyznaczenia.\n");
+        } else {
+            int sumAge = 0;
+            int minAge = students.get(0).GetAge();
+            int maxAge = students.get(0).GetAge();
+            int under25 = 0;
+
+            for (Student current : students) {
+                int age = current.GetAge();
+                sumAge += age;
+                if (age < minAge) minAge = age;
+                if (age > maxAge) maxAge = age;
+                if (age < 25) under25++;
+            }
+
+            double avgAge = (double) sumAge / students.size();
+
+            report.append("=== RAPORT STUDENTÓW ===\n");
+            report.append("Liczba wszystkich studentów: ").append(students.size()).append("\n");
+            report.append(String.format(Locale.forLanguageTag("pl-PL"), "Średni wiek studentów: %.2f\n", avgAge));
+
+            report.append("Najmłodszy student (studenci) [wiek ").append(minAge).append("]:\n");
+            for (Student current : students) {
+                if (current.GetAge() == minAge) {
+                    report.append("  - ").append(current.Display()).append("\n");
+                }
+            }
+
+            report.append("Najstarszy student (studenci) [wiek ").append(maxAge).append("]:\n");
+            for (Student current : students) {
+                if (current.GetAge() == maxAge) {
+                    report.append("  - ").append(current.Display()).append("\n");
+                }
+            }
+
+            report.append("Liczba studentów w wieku poniżej 25 lat: ").append(under25).append("\n");
+        }
+
+        String content = report.toString();
+        System.out.print(content);
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter("report.txt", false))) {
+            writer.write(content);
+        }
+        System.out.println("Raport zapisano do pliku report.txt.");
     }
 }

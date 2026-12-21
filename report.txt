@@ -1,0 +1,8 @@
+=== RAPORT STUDENTÓW ===
+Liczba wszystkich studentów: 3
+Średni wiek studentów: 63,67
+Najmłodszy student (studenci) [wiek 28]:
+  - Nr albumu: 12345 | Imię i nazwisko: Jakub | Wiek: 28 | Data ur.: 2005-12-16
+Najstarszy student (studenci) [wiek 98]:
+  - Nr albumu: 54321 | Imię i nazwisko: Ulryk | Wiek: 98 | Data ur.: 1865-04-14
+Liczba studentów w wieku poniżej 25 lat: 0
