@@ -1,12 +1,22 @@
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Scanner;
 
 class WrongStudentName extends Exception { }
+class WrongAlbumNumber extends Exception { }
 class DuplicateAlbumNumber extends Exception { }
+class WrongAge extends Exception { }
+class WrongDateOfBirth extends Exception { }
 
 class Main {
     public static Scanner scan = new Scanner(System.in);
+
+    private static final DateTimeFormatter STRICT_DATE =
+            DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
 
     public static void main(String[] args) {
         while (true) {
@@ -23,10 +33,6 @@ class Main {
                 }
             } catch (IOException e) {
                 System.out.println("Błąd operacji na pliku: " + e.getMessage());
-            } catch (WrongStudentName e) {
-                System.out.println("Błędne imię i nazwisko studenta!");
-            } catch (DuplicateAlbumNumber e) {
-                System.out.println("Student o takim numerze albumu już istnieje!");
             }
         }
     }
@@ -68,20 +74,80 @@ class Main {
         return scan.nextLine().trim();
     }
 
-    public static void exercise1() throws IOException, WrongStudentName, DuplicateAlbumNumber {
+    public static String readValidAlbumNumber(Service service, String currentAlbum, String prompt)
+            throws IOException {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                String album = scan.nextLine().trim();
+                if (album.isEmpty() || album.contains(";")) {
+                    throw new WrongAlbumNumber();
+                }
+                if (!album.equals(currentAlbum) && service.findStudentByAlbumNumber(album) != null) {
+                    throw new DuplicateAlbumNumber();
+                }
+                return album;
+            } catch (WrongAlbumNumber e) {
+                System.out.println("Błąd: numer albumu nie może być pusty ani zawierać znaku ';'. Spróbuj ponownie.");
+            } catch (DuplicateAlbumNumber e) {
+                System.out.println("Błąd: numer albumu już istnieje w bazie. Spróbuj ponownie.");
+            }
+        }
+    }
+
+    public static String readValidName() {
+        while (true) {
+            try {
+                return ReadName();
+            } catch (WrongStudentName e) {
+                System.out.println("Błąd: imię i nazwisko nie mogą być puste ani zawierać znaku ';'. Spróbuj ponownie.");
+            }
+        }
+    }
+
+    public static int readValidAge(String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                int age = Integer.parseInt(scan.nextLine().trim());
+                if (age < 16 || age > 100) {
+                    throw new WrongAge();
+                }
+                return age;
+            } catch (NumberFormatException e) {
+                System.out.println("Błąd: wiek musi być liczbą całkowitą. Spróbuj ponownie.");
+            } catch (WrongAge e) {
+                System.out.println("Błąd: wiek musi być liczbą całkowitą z przedziału od 16 do 100. Spróbuj ponownie.");
+            }
+        }
+    }
+
+    public static String readValidDate(String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                String input = scan.nextLine().trim();
+                if (!input.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    throw new WrongDateOfBirth();
+                }
+                try {
+                    LocalDate.parse(input, STRICT_DATE);
+                } catch (DateTimeParseException e) {
+                    throw new WrongDateOfBirth();
+                }
+                return input;
+            } catch (WrongDateOfBirth e) {
+                System.out.println("Błąd: podaj poprawną datę w formacie YYYY-MM-DD (np. 2004-05-20). Spróbuj ponownie.");
+            }
+        }
+    }
+
+    public static void exercise1() throws IOException {
         Service service = new Service();
-        String albumNumber = ReadAlbumNumber();
-        if (albumNumber.isEmpty() || albumNumber.contains(";")) {
-            System.out.println("Błędny numer albumu!");
-            return;
-        }
-        if (service.findStudentByAlbumNumber(albumNumber) != null) {
-            throw new DuplicateAlbumNumber();
-        }
-        String name = ReadName();
-        int age = readInt("Podaj wiek: ");
-        System.out.print("Podaj datę urodzenia (YYYY-MM-DD): ");
-        String date = scan.nextLine().trim();
+        String albumNumber = readValidAlbumNumber(service, null, "Podaj numer albumu: ");
+        String name = readValidName();
+        int age = readValidAge("Podaj wiek (16-100): ");
+        String date = readValidDate("Podaj datę urodzenia (YYYY-MM-DD): ");
         service.addStudent(new Student(albumNumber, name, age, date));
         System.out.println("Dodano studenta.");
     }
@@ -118,7 +184,7 @@ class Main {
         }
     }
 
-    public static void exercise5() throws IOException, WrongStudentName, DuplicateAlbumNumber {
+    public static void exercise5() throws IOException {
         Service service = new Service();
         System.out.print("Podaj numer albumu studenta do aktualizacji: ");
         String oldAlbumNumber = scan.nextLine().trim();
@@ -129,19 +195,11 @@ class Main {
         }
 
         System.out.println("Aktualne dane: " + existing.Display());
-        System.out.print("Podaj nowy numer albumu (może być taki sam jak obecny): ");
-        String newAlbumNumber = scan.nextLine().trim();
-        if (newAlbumNumber.isEmpty() || newAlbumNumber.contains(";")) {
-            System.out.println("Błędny numer albumu!");
-            return;
-        }
-        if (!newAlbumNumber.equals(oldAlbumNumber) && service.findStudentByAlbumNumber(newAlbumNumber) != null) {
-            throw new DuplicateAlbumNumber();
-        }
-        String name = ReadName();
-        int age = readInt("Podaj nowy wiek: ");
-        System.out.print("Podaj nową datę urodzenia (YYYY-MM-DD): ");
-        String date = scan.nextLine().trim();
+        String newAlbumNumber = readValidAlbumNumber(
+                service, oldAlbumNumber, "Podaj nowy numer albumu (może być taki sam jak obecny): ");
+        String name = readValidName();
+        int age = readValidAge("Podaj nowy wiek (16-100): ");
+        String date = readValidDate("Podaj nową datę urodzenia (YYYY-MM-DD): ");
 
         service.updateStudentByAlbumNumber(oldAlbumNumber, new Student(newAlbumNumber, name, age, date));
         System.out.println("Zaktualizowano dane studenta.");
